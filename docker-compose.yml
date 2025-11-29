@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres_db
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./
+      dockerfile: ./docker/Dockerfile.backend
+    container_name: backend_app
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: postgresql://postgres:root@postgres:5432/postgres
+      NODE_ENV: production
+    depends_on:
+      postgres:
+
+  web:
+    build:
+      context: ./
+      dockerfile: ./docker/Dockerfile.frontend
+      args:
+        DATABASE_URL: postgresql://postgres:root@postgres:5432/postgres
+    container_name: web_app
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://postgres:root@postgres:5432/postgres
+      NODE_ENV: production
+    depends_on:
+      postgres:
+
+  ws:
+    build:
+      context: ./
+      dockerfile: ./docker/Dockerfile.ws
+    container_name: ws_app
+    ports:
+      - "8081:8081"
+    environment:
+      DATABASE_URL: postgresql://postgres:root@postgres:5432/postgres
+      NODE_ENV: production
+    depends_on:
+      postgres:
+
+volumes:
+  postgres_data:
+    driver: local
